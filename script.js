@@ -1,4 +1,4 @@
-let stories = {
+const stories = {
     jurassic: {
         title: "Jurassic Park: Chaos in Jurassic Park",
         tracks: [
@@ -37,86 +37,93 @@ let stories = {
     }
 };
 
-let tracks = [
+const tracks = [
     document.getElementById("track1"),
     document.getElementById("track2"),
     document.getElementById("track3"),
     document.getElementById("track4")
 ];
+const playPauseButton = document.querySelector("button.play-pause");
 
-let currentTimestamp = 0;  
+let currentTimestamp = 0;
 let currentTrackIndex = 0;
-let isPlaying = false;
 
 function changeStory() {
-    let selectedStory = document.getElementById("storySelector").value;
-    let story = stories[selectedStory];
+    const selectedStory = document.getElementById("storySelector").value;
+    const story = stories[selectedStory];
 
     document.getElementById("storyTitle").innerText = story.title;
 
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < tracks.length; i++) {
         tracks[i].src = story.tracks[i];
     }
 
     stopTracks();
-    currentTimestamp = 0;
 }
 
 function playTrack(trackIndex) {
-    tracks[currentTrackIndex].pause();
-    currentTimestamp = tracks[currentTrackIndex].currentTime;
+    const previous = tracks[currentTrackIndex];
+    previous.pause();
+    currentTimestamp = previous.currentTime;
 
     currentTrackIndex = trackIndex;
-    tracks[currentTrackIndex].currentTime = currentTimestamp;
-    tracks[currentTrackIndex].play();
-    isPlaying = true;
+    const next = tracks[currentTrackIndex];
+    next.currentTime = currentTimestamp;
+    next.play().catch(err => console.error("Playback failed:", err));
 }
 
 function togglePlayPause() {
-    let playPauseButton = document.querySelector('button.play-pause');
-
-    if (isPlaying) {
-        tracks[currentTrackIndex].pause();
-        playPauseButton.classList.remove('pause');
-        isPlaying = false;
+    const track = tracks[currentTrackIndex];
+    if (track.paused) {
+        track.play().catch(err => console.error("Playback failed:", err));
     } else {
-        tracks[currentTrackIndex].play();
-        playPauseButton.classList.add('pause');
-        isPlaying = true;
+        track.pause();
+    }
+}
+
+// Keep the play/pause button's icon in sync with the current track's real state.
+function syncPlayPauseButton() {
+    playPauseButton.classList.toggle("pause", !tracks[currentTrackIndex].paused);
+}
+
+for (const track of tracks) {
+    for (const eventName of ["play", "pause", "ended"]) {
+        track.addEventListener(eventName, syncPlayPauseButton);
     }
 }
 
 function stopTracks() {
-    for (let track of tracks) {
+    for (const track of tracks) {
         track.pause();
         track.currentTime = 0;
     }
     currentTimestamp = 0;
-    isPlaying = false;
 }
 
 function adjustVolume() {
-    let volume = document.getElementById("volumeControl").value;
-    for (let track of tracks) {
+    const volume = document.getElementById("volumeControl").value;
+    for (const track of tracks) {
         track.volume = volume;
     }
 }
 
 function seekTrack() {
-    let progressSlider = document.getElementById("timeControl");
-    let progress = progressSlider.value;
+    const track = tracks[currentTrackIndex];
+    const progress = document.getElementById("timeControl").value;
+    if (!isFinite(track.duration)) return; // metadata not loaded yet
 
-    let newTime = (progress / 100) * tracks[currentTrackIndex].duration;
-    tracks[currentTrackIndex].currentTime = newTime;
-    currentTimestamp = newTime;
+    track.currentTime = (progress / 100) * track.duration;
+    currentTimestamp = track.currentTime;
 }
 
 function updateProgressSlider() {
-    let currentTime = tracks[currentTrackIndex].currentTime;
-    let duration = tracks[currentTrackIndex].duration;
-    let progress = (currentTime / duration) * 100;
+    const track = tracks[currentTrackIndex];
+    if (!isFinite(track.duration) || track.duration === 0) return; // nothing loaded yet
 
-    document.getElementById("timeControl").value = progress;
+    document.getElementById("timeControl").value = (track.currentTime / track.duration) * 100;
 }
 
 setInterval(updateProgressSlider, 100);
+
+// Load the default story on startup so the buttons work without touching the dropdown.
+document.addEventListener("DOMContentLoaded", changeStory);
