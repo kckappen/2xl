@@ -129,20 +129,39 @@ function adjustVolume() {
     }
 }
 
-function seekTrack() {
-    const track = tracks[currentTrackIndex];
-    const progress = document.getElementById("timeControl").value;
-    if (!isFinite(track.duration)) return; // metadata not loaded yet
+const timeControl = document.getElementById("timeControl");
+let isScrubbing = false;
 
-    track.currentTime = (progress / 100) * track.duration;
+// While the listener is dragging the slider, show where it would land
+// and leave the slider alone so the 100 ms updater doesn't fight the drag.
+function previewScrub() {
+    const track = tracks[currentTrackIndex];
+    if (!isFinite(track.duration) || track.duration <= 0) return;
+    const previewTime = (timeControl.value / 100) * track.duration;
+    timeDisplay.textContent = `${formatTime(previewTime)} / ${formatTime(track.duration)}`;
+}
+
+function seekTrack() {
+    isScrubbing = false;
+    const track = tracks[currentTrackIndex];
+    if (!isFinite(track.duration) || track.duration <= 0) return; // metadata not loaded yet
+
+    track.currentTime = (timeControl.value / 100) * track.duration;
     currentTimestamp = track.currentTime;
 }
 
+timeControl.addEventListener("pointerdown", () => { isScrubbing = true; });
+timeControl.addEventListener("input", previewScrub);
+timeControl.addEventListener("keydown", () => { isScrubbing = true; });
+timeControl.addEventListener("keyup", () => { isScrubbing = false; });
+
 function updateProgressSlider() {
+    if (isScrubbing) return;
+
     const track = tracks[currentTrackIndex];
     const hasDuration = isFinite(track.duration) && track.duration > 0;
 
-    document.getElementById("timeControl").value = hasDuration
+    timeControl.value = hasDuration
         ? (track.currentTime / track.duration) * 100
         : 0;
     timeDisplay.textContent = `${formatTime(track.currentTime)} / ${formatTime(track.duration)}`;
