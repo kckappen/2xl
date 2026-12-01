@@ -11,10 +11,10 @@ const stories = {
     batmanCarnival: {
         title: "Batman: Carnival of Crime",
         tracks: [
-            "https://archive.org/download/BatmanCarnivalOfCrimeTrack1/Track1.mp3",
-            "https://archive.org/download/BatmanCarnivalOfCrimeTrack1/Track2.mp3",
-            "https://archive.org/download/BatmanCarnivalOfCrimeTrack1/Track3.mp3",
-            "https://archive.org/download/BatmanCarnivalOfCrimeTrack1/Track4.mp3"
+            "audio/batmanCarnival/track1.mp3",
+            "audio/batmanCarnival/track2.mp3",
+            "audio/batmanCarnival/track3.mp3",
+            "audio/batmanCarnival/track4.mp3"
         ]
     },
     talesCryptkeeper: {
