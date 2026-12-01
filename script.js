@@ -43,10 +43,27 @@ const tracks = [
     document.getElementById("track3"),
     document.getElementById("track4")
 ];
+const choiceButtons = document.querySelectorAll(".button-container button");
 const playPauseButton = document.querySelector("button.play-pause");
+const timeDisplay = document.getElementById("timeDisplay");
 
 let currentTimestamp = 0;
 let currentTrackIndex = 0;
+
+function formatTime(seconds) {
+    if (!isFinite(seconds) || seconds < 0) return "0:00";
+    const total = Math.floor(seconds);
+    const mins = Math.floor(total / 60);
+    const secs = String(total % 60).padStart(2, "0");
+    return `${mins}:${secs}`;
+}
+
+// Highlight the answer button for the branch that is currently selected.
+function setActiveChoice(index) {
+    choiceButtons.forEach((button, i) => {
+        button.classList.toggle("active", i === index);
+    });
+}
 
 function changeStory() {
     const selectedStory = document.getElementById("storySelector").value;
@@ -59,6 +76,7 @@ function changeStory() {
     }
 
     stopTracks();
+    setActiveChoice(-1);
 }
 
 function playTrack(trackIndex) {
@@ -69,6 +87,7 @@ function playTrack(trackIndex) {
     currentTrackIndex = trackIndex;
     const next = tracks[currentTrackIndex];
     next.currentTime = currentTimestamp;
+    setActiveChoice(currentTrackIndex);
     next.play().catch(err => console.error("Playback failed:", err));
 }
 
@@ -81,9 +100,11 @@ function togglePlayPause() {
     }
 }
 
-// Keep the play/pause button's icon in sync with the current track's real state.
+// Keep the play/pause button's label and state in sync with the current track.
 function syncPlayPauseButton() {
-    playPauseButton.classList.toggle("pause", !tracks[currentTrackIndex].paused);
+    const playing = !tracks[currentTrackIndex].paused;
+    playPauseButton.classList.toggle("pause", playing);
+    playPauseButton.textContent = playing ? "❚❚ Pause" : "▶ Play";
 }
 
 for (const track of tracks) {
@@ -98,6 +119,7 @@ function stopTracks() {
         track.currentTime = 0;
     }
     currentTimestamp = 0;
+    syncPlayPauseButton();
 }
 
 function adjustVolume() {
@@ -118,12 +140,18 @@ function seekTrack() {
 
 function updateProgressSlider() {
     const track = tracks[currentTrackIndex];
-    if (!isFinite(track.duration) || track.duration === 0) return; // nothing loaded yet
+    const hasDuration = isFinite(track.duration) && track.duration > 0;
 
-    document.getElementById("timeControl").value = (track.currentTime / track.duration) * 100;
+    document.getElementById("timeControl").value = hasDuration
+        ? (track.currentTime / track.duration) * 100
+        : 0;
+    timeDisplay.textContent = `${formatTime(track.currentTime)} / ${formatTime(track.duration)}`;
 }
 
 setInterval(updateProgressSlider, 100);
 
 // Load the default story on startup so the buttons work without touching the dropdown.
-document.addEventListener("DOMContentLoaded", changeStory);
+document.addEventListener("DOMContentLoaded", () => {
+    changeStory();
+    syncPlayPauseButton();
+});

@@ -38,7 +38,10 @@
     <!-- Playback controls -->
     <div class="playback-controls">
         <button class="play-pause" onclick="togglePlayPause()">Play/Pause</button>
+        <div id="timeDisplay" class="time-display" aria-live="off">0:00 / 0:00</div>
+        <label for="timeControl" class="visually-hidden">Seek</label>
         <input id="timeControl" type="range" min="0" max="100" step="1" value="0" onchange="seekTrack()">
+        <label for="volumeControl" class="control-label">Volume</label>
         <input id="volumeControl" type="range" min="0" max="1" step="0.01" value="1" onchange="adjustVolume()">
     </div>
 
